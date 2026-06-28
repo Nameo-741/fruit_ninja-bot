@@ -1,0 +1,11 @@
+opencv-python
+numpy
+pyautogui
+keyboard
+dxcam
+mss
+ultralytics
+torch
+pyyaml
+pydirectinput
+scipy

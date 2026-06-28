@@ -1,0 +1,139 @@
+# Fruit Ninja Bot Configuration
+# All tunable parameters live here. No magic numbers in code.
+
+capture:
+  # mss is primary as per spec. Region set by calibration.
+  # calibration.json overrides these on load if present.
+  target_fps: 90
+  use_mss: true
+
+  # Initial default region (left, top, right, bottom) in screen coords.
+  # Run calibrate.py to generate calibration.json which takes precedence.
+  default_region: [200, 150, 1100, 750]   # <-- YOU WILL OVERWRITE VIA CALIBRATION
+
+detection:
+  # === Primary fast path: HSV color blob detection ===
+  # Common fruit colors (tuned for typical Fruit Ninja bright fruits).
+  # You may need to adjust per your game lighting / version / emulator.
+  hsv_ranges:
+    red:
+      - [0, 140, 120]
+      - [10, 255, 255]
+      - [170, 140, 120]   # wrap around
+      - [180, 255, 255]
+    orange:
+      - [10, 140, 140]
+      - [25, 255, 255]
+    yellow:
+      - [22, 120, 140]
+      - [38, 255, 255]
+    green:
+      - [35, 80, 90]
+      - [85, 255, 255]
+    purple:
+      - [125, 80, 90]
+      - [155, 255, 255]
+    pink:
+      - [155, 90, 120]
+      - [175, 255, 255]
+
+  min_fruit_area: 180
+  max_fruit_area: 8500
+
+  # === Bomb detection ===
+  bomb_hsv:
+    lower: [0, 0, 0]
+    upper: [180, 80, 70]   # dark / low value
+  min_bomb_area: 120
+  max_bomb_area: 6000
+
+  # Shape classifier parameters (to distinguish bombs vs fruits reliably)
+  shape:
+    min_circularity: 0.65          # 4*pi*area / perimeter^2 ; fruits ~0.75-0.95, very elongated lower
+    bomb_max_color_variance: 35    # bombs tend to be more uniform dark
+    fruit_min_color_variance: 28   # colored fruits have higher saturation variance inside blob
+    smoke_trail_check: true
+    smoke_trail_dark_threshold: 70 # pixels darker than this near the object indicate smoke/fuse
+
+  # Fallback: if color match weak, use contour properties
+
+  # Powerups (freeze, double score, etc.) — bright/special glows
+  powerup_hsv:
+    freeze:
+      lower: [85, 120, 130]
+      upper: [105, 255, 255]
+    double:
+      lower: [12, 100, 130]
+      upper: [28, 255, 255]
+    frenzy:
+      lower: [130, 100, 120]
+      upper: [160, 255, 255]
+
+  min_powerup_area: 150
+
+tracking:
+  # Simple centroid tracker (spec requirement)
+  max_distance: 65           # px between frames to consider same object
+  max_lost_frames: 6
+  min_hits_to_confirm: 2     # require 2 consecutive hits before trusting for planning
+
+prediction:
+  # Parabola fitting on last N positions
+  history_points: 5
+  predict_horizon_frames: 12   # how many frames ahead to predict
+  frame_time: 0.0167           # ~60fps nominal
+
+  # Latency compensation: time for swipe to physically reach the slice point
+  swipe_latency_s: 0.055
+
+planner:
+  # Core "intelligence"
+  aggressiveness: "max-score"   # "safe" or "max-score"  (overridable via CLI --mode)
+  safe_bomb_margin_px: 85
+  max_score_bomb_margin_px: 42
+
+  # Combo planning
+  max_fruits_per_swipe: 6
+  min_combo_fruits: 2
+  max_swipe_length_px: 620
+
+  # Priority weights when falling back to individual swipes
+  priority_weights:
+    time_to_exit: 3.5
+    near_peak: 1.8
+    value: 1.0   # future: higher value fruits
+
+  # Action queue look-ahead
+  plan_ahead_swipes: 2
+
+input:
+  # Bezier swipe tuning
+  swipe_duration_min: 0.028
+  swipe_duration_max: 0.065
+  bezier_curvature: 0.18       # 0 = straight, higher = more arc
+  steps: 14                    # number of intermediate points for smooth drag
+  use_pydirectinput: false     # try true on some games if pyautogui is blocked
+
+state:
+  # Template matching thresholds
+  game_over_threshold: 0.72
+  restart_button_threshold: 0.68
+  # Watchdog
+  no_object_timeout_s: 3.2
+  # Templates are loaded from bot/data/templates/
+  templates_dir: "data/templates"
+
+debug:
+  overlay: false               # enable with --debug CLI
+  show_predictions: true
+  show_planned_swipes: true
+  show_bomb_zones: true
+  fps_counter: true
+
+performance:
+  target_loop_ms: 14
+  detection_thread_separate: true
+  input_thread_separate: true
+
+# CLI overrides example:
+# python main.py --debug --mode safe --config config.yaml

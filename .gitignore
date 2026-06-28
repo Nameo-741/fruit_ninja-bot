@@ -1,0 +1,33 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large dataset / weights archives
+*.zip
+*.tar
+*.gz
+*.rar
+
+# PyTorch / YOLO training caches & outputs
+runs/
+*.cache
+*.tmp
+
+# Logs
+*.log
+logs/
